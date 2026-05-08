@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🔗 LinkGuard — Broken Link Detection System</title>
+<style>
+/* ── Reset & Variables ─────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:       #0d1117;
+  --surface:  #161b22;
+  --surface2: #21262d;
+  --border:   #30363d;
+  --accent:   #238636;
+  --blue:     #1f6feb;
+  --red:      #da3633;
+  --yellow:   #e3b341;
+  --purple:   #8957e5;
+  --text:     #c9d1d9;
+  --text-dim: #8b949e;
+  --green:    #3fb950;
+  --mono:     'Courier New', monospace;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ── Layout ─────────────────────────────────────── */
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.header-brand {
+  font-size: 18px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.header-brand .dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+.nav-tabs {
+  display: flex;
+  gap: 4px;
+}
+.nav-tab {
+  padding: 6px 16px;
+  border-radius: 6px;
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all .15s;
+}
+.nav-tab:hover { background: var(--surface2); color: var(--text); }
+.nav-tab.active { background: var(--blue); color: #fff; }
+
+.main { padding: 24px; max-width: 1280px; margin: 0 auto; }
+
+/* ── Section visibility ───────────────────────── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── KPI Cards ──────────────────────────────────── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+@media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 500px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 16px;
+  position: relative;
+  overflow: hidden;
+  transition: transform .15s;
+}
+.kpi-card:hover { transform: translateY(-2px); }
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+}
+.kpi-card.total::before   { background: var(--blue); }
+.kpi-card.processed::before{ background: var(--purple); }
+.kpi-card.valid::before   { background: var(--green); }
+.kpi-card.broken::before  { background: var(--red); }
+.kpi-card.redirect::before{ background: var(--yellow); }
+.kpi-card.progress-c::before{ background: var(--accent); }
+
+.kpi-icon  { font-size: 22px; margin-bottom: 8px; }
+.kpi-label { font-size: 11px; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+.kpi-value { font-size: 28px; font-weight: 700; font-family: var(--mono); line-height: 1; }
+.kpi-value.blue   { color: var(--blue); }
+.kpi-value.purple { color: var(--purple); }
+.kpi-value.green  { color: var(--green); }
+.kpi-value.red    { color: var(--red); }
+.kpi-value.yellow { color: var(--yellow); }
+.kpi-value.lime   { color: var(--accent); }
+
+/* ── Progress Bar ──────────────────────────────── */
+.progress-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+}
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.progress-title { font-size: 14px; font-weight: 600; }
+.progress-pct {
+  font-size: 22px;
+  font-weight: 700;
+  font-family: var(--mono);
+  color: var(--green);
+}
+.progress-track {
+  background: var(--surface2);
+  border-radius: 99px;
+  height: 22px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  position: relative;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #238636, #3fb950);
+  transition: width .5s ease;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 8px;
+}
+.progress-fill::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.15) 50%, transparent 100%);
+  animation: shimmer 2s infinite;
+}
+@keyframes shimmer { 0%{transform:translateX(-100%)}100%{transform:translateX(100%)} }
+.progress-blocks {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-top: 10px;
+  letter-spacing: 1px;
+}
+.progress-status-row {
+  display: flex;
+  gap: 20px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.progress-stat {
+  font-size: 12px;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.progress-stat .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+
+/* ── Card ───────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.card-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface2);
+}
+.card-title { font-weight: 600; font-size: 14px; }
+.card-body  { padding: 20px; }
+
+/* ── Upload Section ─────────────────────────────── */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 40px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+  background: var(--surface2);
+}
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--blue);
+  background: rgba(31,111,235,.08);
+}
+.upload-icon { font-size: 40px; margin-bottom: 12px; }
+.upload-text { color: var(--text-dim); font-size: 14px; margin-bottom: 16px; }
+.upload-subtext { font-size: 12px; color: var(--text-dim); margin-top: 8px; }
+#fileInput { display: none; }
+
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 12px; color: var(--text-dim); font-weight: 500; margin-bottom: 6px; display: block; }
+.form-control {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+  transition: border-color .15s;
+}
+.form-control:focus { border-color: var(--blue); }
+
+/* ── Buttons ────────────────────────────────────── */
+.btn {
+  padding: 8px 18px;
+  border-radius: 6px;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-green  { background: var(--accent);  color: #fff; }
+.btn-green:hover  { background: #2ea043; }
+.btn-blue   { background: var(--blue);   color: #fff; }
+.btn-blue:hover   { background: #388bfd; }
+.btn-red    { background: var(--red);    color: #fff; }
+.btn-gray   { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-gray:hover { background: var(--border); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-lg { padding: 11px 28px; font-size: 15px; }
+
+/* ── Badges ─────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-green  { background: rgba(63,185,80,.15); color: var(--green); border: 1px solid rgba(63,185,80,.3); }
+.badge-red    { background: rgba(218,54,51,.15);  color: var(--red);   border: 1px solid rgba(218,54,51,.3); }
+.badge-yellow { background: rgba(227,179,65,.15); color: var(--yellow);border: 1px solid rgba(227,179,65,.3); }
+.badge-blue   { background: rgba(31,111,235,.15); color: #79c0ff;      border: 1px solid rgba(31,111,235,.3); }
+.badge-gray   { background: var(--surface2); color: var(--text-dim);   border: 1px solid var(--border); }
+.badge-purple { background: rgba(137,87,229,.15); color: #d2a8ff;      border: 1px solid rgba(137,87,229,.3); }
+
+/* ── Table ──────────────────────────────────────── */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--text-dim);
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(48,54,61,.5);
+  vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,.025); }
+.url-cell {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #79c0ff;
+}
+
+/* ── Session card ──────────────────────────────── */
+.session-list { display: grid; gap: 10px; }
+.session-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 18px;
+  cursor: pointer;
+  transition: border-color .15s;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.session-item:hover { border-color: var(--blue); }
+.session-id { font-family: var(--mono); font-size: 12px; color: #79c0ff; }
+.session-meta { font-size: 12px; color: var(--text-dim); margin-top: 3px; }
+
+/* ── Domain bars ────────────────────────────────── */
+.domain-bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.domain-label { font-family: var(--mono); font-size: 12px; width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+.domain-bar-track { flex: 1; background: var(--surface2); border-radius: 4px; height: 8px; }
+.domain-bar-fill { height: 8px; border-radius: 4px; background: var(--red); }
+.domain-bar-count { font-family: var(--mono); font-size: 12px; color: var(--red); width: 50px; text-align: right; }
+
+/* ── Spinner ────────────────────────────────────── */
+.spinner {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Toast ──────────────────────────────────────── */
+#toasts {
+  position: fixed;
+  bottom: 20px; right: 20px;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  animation: slide-up .2s ease;
+  min-width: 260px;
+}
+@keyframes slide-up { from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1} }
+.toast.ok  { border-color: var(--green); }
+.toast.err { border-color: var(--red); }
+.toast.info{ border-color: var(--blue); }
+
+/* ── Empty state ─────────────────────────────────── */
+.empty { text-align: center; padding: 50px 20px; color: var(--text-dim); }
+.empty-icon { font-size: 40px; margin-bottom: 10px; }
+
+/* ── Alert box ──────────────────────────────────── */
+.alert {
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.alert-green { background: rgba(63,185,80,.1); border: 1px solid rgba(63,185,80,.3); color: var(--green); }
+.alert-blue  { background: rgba(31,111,235,.1); border: 1px solid rgba(31,111,235,.3); color: #79c0ff; }
+.alert-red   { background: rgba(218,54,51,.1);  border: 1px solid rgba(218,54,51,.3);  color: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- ── Header ───────────────────────────────────────── -->
+<header class="header">
+  <div class="header-brand">
+    <div class="dot"></div>
+    🔗 LinkGuard
+    <span style="font-size:12px;color:var(--text-dim);font-weight:400;">Broken Link Detection System</span>
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard')">📊 Dashboard</button>
+    <button class="nav-tab" onclick="showPage('upload')">📁 Upload &amp; Scan</button>
+    <button class="nav-tab" onclick="showPage('results')">🔍 Results</button>
+    <button class="nav-tab" onclick="showPage('replacements')">🔄 Replacements</button>
+    <button class="nav-tab" onclick="showPage('domains')">🌐 Domains</button>
+  </nav>
+</header>
+
+<main class="main">
+
+<!-- ══ DASHBOARD ══════════════════════════════════════ -->
+<div id="page-dashboard" class="page active">
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card total">
+      <div class="kpi-icon">📦</div>
+      <div class="kpi-label">Total Links</div>
+      <div class="kpi-value blue" id="kpi-total">–</div>
+    </div>
+    <div class="kpi-card processed">
+      <div class="kpi-icon">⚙️</div>
+      <div class="kpi-label">Processed</div>
+      <div class="kpi-value purple" id="kpi-processed">–</div>
+    </div>
+    <div class="kpi-card valid">
+      <div class="kpi-icon">✅</div>
+      <div class="kpi-label">Valid</div>
+      <div class="kpi-value green" id="kpi-valid">–</div>
+    </div>
+    <div class="kpi-card broken">
+      <div class="kpi-icon">❌</div>
+      <div class="kpi-label">Broken</div>
+      <div class="kpi-value red" id="kpi-broken">–</div>
+    </div>
+    <div class="kpi-card redirect">
+      <div class="kpi-icon">↪️</div>
+      <div class="kpi-label">Redirected</div>
+      <div class="kpi-value yellow" id="kpi-redirected">–</div>
+    </div>
+    <div class="kpi-card progress-c">
+      <div class="kpi-icon">📈</div>
+      <div class="kpi-label">Progress</div>
+      <div class="kpi-value lime" id="kpi-progress">–</div>
+    </div>
+  </div>
+
+  <!-- Progress Bar -->
+  <div class="progress-section">
+    <div class="progress-header">
+      <div>
+        <div class="progress-title">Scan Progress</div>
+        <div style="font-size:12px;color:var(--text-dim);margin-top:2px" id="progress-session-label">No active session</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="badge badge-gray" id="progress-status-badge">IDLE</span>
+        <div class="progress-pct" id="progress-pct-big">0%</div>
+      </div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-blocks" id="progress-blocks">
+      ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 0%
+    </div>
+    <div class="progress-status-row">
+      <div class="progress-stat"><div class="dot" style="background:var(--green)"></div><span id="ps-valid">Valid: 0</span></div>
+      <div class="progress-stat"><div class="dot" style="background:var(--red)"></div><span id="ps-broken">Broken: 0</span></div>
+      <div class="progress-stat"><div class="dot" style="background:var(--yellow)"></div><span id="ps-redirect">Redirected: 0</span></div>
+      <div class="progress-stat"><div class="dot" style="background:var(--purple)"></div><span id="ps-timeout">Timeout: 0</span></div>
+      <div class="progress-stat"><div class="dot" style="background:var(--text-dim)"></div><span id="ps-remaining">Remaining: –</span></div>
+    </div>
+  </div>
+
+  <!-- Recent Sessions -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Recent Scan Sessions</span>
+      <button class="btn btn-gray" onclick="loadDashboard()" style="padding:5px 12px;font-size:12px;">⟳ Refresh</button>
+    </div>
+    <div class="card-body">
+      <div id="sessions-list"><div class="empty"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ UPLOAD ════════════════════════════════════════ -->
+<div id="page-upload" class="page">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+    <!-- Upload Card -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">📁 Upload CSV File</span></div>
+      <div class="card-body">
+        <div class="alert alert-blue">
+          📋 CSV format: one URL per row. Header row "url" is optional. Supports up to 50,000+ links.
+        </div>
+        <div class="upload-zone" id="drop-zone" onclick="document.getElementById('fileInput').click()"
+             ondragover="event.preventDefault();this.classList.add('drag-over')"
+             ondragleave="this.classList.remove('drag-over')"
+             ondrop="handleDrop(event)">
+          <div class="upload-icon">☁️</div>
+          <div style="font-size:15px;font-weight:600;margin-bottom:6px;">Drop CSV here or click to browse</div>
+          <div class="upload-text">Supports .csv files up to 50MB</div>
+          <div id="file-selected" class="upload-subtext" style="color:var(--green);font-weight:600;"></div>
+        </div>
+        <input type="file" id="fileInput" accept=".csv" onchange="handleFileSelect(event)"/>
+        <div class="form-group" style="margin-top:16px;">
+          <label class="form-label">Scan Name (optional)</label>
+          <input class="form-control" id="scan-name-csv" placeholder="e.g. My Website Audit — May 2026"/>
+        </div>
+        <button class="btn btn-green btn-lg" id="upload-btn" onclick="startCsvScan()" style="width:100%;justify-content:center;margin-top:8px;" disabled>
+          🚀 Start Scan
+        </button>
+        <div id="upload-feedback" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <!-- Quick Scan Card -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">⚡ Quick Scan (Paste URLs)</span></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Scan Name</label>
+          <input class="form-control" id="scan-name-quick" placeholder="Quick Scan" value="Quick Scan"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">URLs (one per line)</label>
+          <textarea class="form-control" id="quick-urls" rows="9"
+            style="font-family:var(--mono);font-size:11px;"
+            placeholder="https://example.com/page1&#10;https://example.com/page2&#10;https://httpstat.us/404&#10;https://httpstat.us/301"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-green" onclick="startQuickScan()" style="flex:1;justify-content:center;">🚀 Start Scan</button>
+          <button class="btn btn-gray" onclick="loadSampleUrls()">Load Sample</button>
+        </div>
+        <div id="quick-feedback" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load 50K Dataset Card -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🗄️ Load Built-in 50,000 Link Dataset</span>
+      <span class="badge badge-blue">Demo Dataset</span>
+    </div>
+    <div class="card-body">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:14px;font-weight:600;margin-bottom:6px;">large_links_50000.csv</div>
+          <div style="font-size:13px;color:var(--text-dim);">
+            Contains 50,000 URLs including:
+            <span class="badge badge-red" style="margin-left:6px">~3,774 Broken (404/500)</span>
+            <span class="badge badge-yellow" style="margin-left:4px">~3,546 Redirects</span>
+            <span class="badge badge-gray" style="margin-left:4px">~3,281 DNS Failures</span>
+            <span class="badge badge-green" style="margin-left:4px">~39,399 Valid</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-dim);margin-top:6px;">
+            Domains: Google, GitHub, YouTube, LinkedIn, Reddit, Wikipedia, Amazon, Twitter, StackOverflow, Microsoft
+          </div>
+        </div>
+        <button class="btn btn-blue btn-lg" onclick="loadBuiltinDataset()">
+          ▶ Load &amp; Start Scan
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RESULTS ═══════════════════════════════════════ -->
+<div id="page-results" class="page">
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-body" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+      <div style="flex:1;min-width:220px;">
+        <label class="form-label">Session ID</label>
+        <input class="form-control" id="result-session" placeholder="Paste session ID or click a session on Dashboard"/>
+      </div>
+      <div>
+        <label class="form-label">Filter by Status</label>
+        <select class="form-control" id="result-filter" style="min-width:130px;">
+          <option value="">All</option>
+          <option value="BROKEN">Broken</option>
+          <option value="VALID">Valid</option>
+          <option value="REDIRECTED">Redirected</option>
+          <option value="TIMEOUT">Timeout</option>
+          <option value="DNS_FAILURE">DNS Failure</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Page Size</label>
+        <select class="form-control" id="result-pagesize" style="min-width:80px;">
+          <option value="50">50</option>
+          <option value="100">100</option>
+          <option value="200">200</option>
+        </select>
+      </div>
+      <button class="btn btn-blue" onclick="loadResults()">🔍 Load</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Link Results</span>
+      <div style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--text-dim);" id="result-pagination"></div>
+    </div>
+    <div class="table-wrap" id="results-table">
+      <div class="empty"><div class="empty-icon">🔍</div>Enter a session ID above and click Load</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REPLACEMENTS ═══════════════════════════════════ -->
+<div id="page-replacements" class="page">
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-body" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+      <div style="flex:1;min-width:220px;">
+        <label class="form-label">Session ID</label>
+        <input class="form-control" id="rep-session" placeholder="Paste session ID"/>
+      </div>
+      <button class="btn btn-blue" onclick="loadReplacements()">Load Suggestions</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Auto-Replacement Suggestions</span>
+      <span style="font-size:12px;color:var(--text-dim);">3-layer strategy: Mapping → Pattern → Search</span>
+    </div>
+    <div class="table-wrap" id="rep-table">
+      <div class="empty"><div class="empty-icon">🔄</div>Enter a session ID to view suggestions</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DOMAINS ════════════════════════════════════════ -->
+<div id="page-domains" class="page">
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-body" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+      <div style="flex:1;min-width:220px;">
+        <label class="form-label">Session ID</label>
+        <input class="form-control" id="domain-session" placeholder="Paste session ID"/>
+      </div>
+      <button class="btn btn-blue" onclick="loadDomainStats()">Load Stats</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Domain-wise Failure Statistics</span></div>
+    <div class="card-body" id="domain-chart">
+      <div class="empty"><div class="empty-icon">🌐</div>Enter a session ID to view domain stats</div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<div id="toasts"></div>
+
+<script>
+const API = 'http://localhost:8080/api';
+let activeSessionId = null;
+let pollTimer = null;
+let selectedFile = null;
+let resultPage = 0;
+let resultTotalPages = 1;
+
+// ── Navigation ───────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const tabs = document.querySelectorAll('.nav-tab');
+  tabs.forEach(t => { if (t.textContent.toLowerCase().includes(id.replace('-',' '))) t.classList.add('active'); });
+  if (id === 'dashboard') loadDashboard();
+}
+
+// ── API helper ────────────────────────────────────────────
+async function api(path, opts) {
+  const r = await fetch(API + path, opts);
+  if (!r.ok) { const t = await r.text(); throw new Error(t || 'HTTP ' + r.status); }
+  return r.json();
+}
+
+// ── Toast ─────────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ── Escape HTML ───────────────────────────────────────────
+function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── Status badge ──────────────────────────────────────────
+function statusBadge(s) {
+  const m = { VALID:'badge-green', BROKEN:'badge-red', REDIRECTED:'badge-yellow',
+              TIMEOUT:'badge-yellow', DNS_FAILURE:'badge-red', CHECKING:'badge-blue',
+              PENDING:'badge-gray' };
+  return `<span class="badge ${m[s]||'badge-gray'}">${s||'–'}</span>`;
+}
+function httpBadge(code) {
+  if (!code) return '<span style="color:var(--text-dim)">–</span>';
+  const c = code>=500?'var(--red)':code>=400?'var(--red)':code>=300?'var(--yellow)':'var(--green)';
+  return `<b style="color:${c}">${code}</b>`;
+}
+
+// ── Progress blocks ───────────────────────────────────────
+function makeBlocks(pct) {
+  const total = 40;
+  const filled = Math.round(pct / 100 * total);
+  const empty  = total - filled;
+  return '█'.repeat(filled) + '░'.repeat(empty) + ' ' + pct + '%';
+}
+
+// ── Load Dashboard ────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const sessions = await api('/sessions');
+    renderSessionsList(sessions);
+
+    if (sessions.length > 0) {
+      const latest = sessions[0];
+      updateKpis(latest);
+      updateProgress(latest);
+      if (latest.sessionStatus === 'RUNNING') {
+        activeSessionId = latest.sessionId;
+        startPolling();
+      }
+    }
+  } catch (e) {
+    document.getElementById('sessions-list').innerHTML =
+      `<div class="alert alert-red">⚠️ Cannot connect to API. Is Spring Boot running on port 8080?<br><small>${e.message}</small></div>`;
+  }
+}
+
+function renderSessionsList(sessions) {
+  if (!sessions.length) {
+    document.getElementById('sessions-list').innerHTML =
+      '<div class="empty"><div class="empty-icon">📋</div>No sessions yet — upload a CSV to start</div>';
+    return;
+  }
+  const html = sessions.map(s => {
+    const statusMap = { RUNNING:'badge-blue', COMPLETED:'badge-green', FAILED:'badge-red', QUEUED:'badge-gray' };
+    const cls = statusMap[s.sessionStatus] || 'badge-gray';
+    const pct = s.getProgressPercent !== undefined ? s.getProgressPercent : (s.totalLinks>0 ? Math.round(s.processedLinks/s.totalLinks*100) : 0);
+    return `
+    <div class="session-item" onclick="openSession('${esc(s.sessionId)}')">
+      <div>
+        <div class="session-id">${esc(s.sessionId)}</div>
+        <div class="session-meta">
+          🔗 ${(s.totalLinks||0).toLocaleString()} links &nbsp;•&nbsp;
+          <span style="color:var(--green)">✓ ${s.validCount||0}</span> &nbsp;
+          <span style="color:var(--red)">✗ ${s.brokenCount||0}</span> &nbsp;
+          <span style="color:var(--yellow)">↪ ${s.redirectedCount||0}</span> &nbsp;
+          <span style="color:var(--text-dim)">⏱ ${s.timeoutCount||0}</span>
+        </div>
+        <div style="margin-top:8px">
+          <div style="background:var(--surface);border-radius:99px;height:5px;overflow:hidden;">
+            <div style="background:var(--green);height:5px;border-radius:99px;width:${pct}%;transition:width .5s;"></div>
+          </div>
+        </div>
+      </div>
+      <span class="badge ${cls}">${s.sessionStatus}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('sessions-list').innerHTML = `<div class="session-list">${html}</div>`;
+}
+
+function updateKpis(s) {
+  const pct = s.totalLinks > 0 ? Math.round(s.processedLinks / s.totalLinks * 100) : 0;
+  document.getElementById('kpi-total').textContent     = (s.totalLinks||0).toLocaleString();
+  document.getElementById('kpi-processed').textContent = (s.processedLinks||0).toLocaleString();
+  document.getElementById('kpi-valid').textContent     = (s.validCount||0).toLocaleString();
+  document.getElementById('kpi-broken').textContent    = (s.brokenCount||0).toLocaleString();
+  document.getElementById('kpi-redirected').textContent= (s.redirectedCount||0).toLocaleString();
+  document.getElementById('kpi-progress').textContent  = pct + '%';
+}
+
+function updateProgress(s) {
+  const pct = s.totalLinks > 0 ? Math.round(s.processedLinks / s.totalLinks * 100) : 0;
+  document.getElementById('progress-fill').style.width  = pct + '%';
+  document.getElementById('progress-pct-big').textContent = pct + '%';
+  document.getElementById('progress-blocks').textContent  = makeBlocks(pct);
+  document.getElementById('progress-session-label').textContent = 'Session: ' + s.sessionId;
+
+  const statusMap = { RUNNING:'badge-blue', COMPLETED:'badge-green', FAILED:'badge-red', QUEUED:'badge-gray' };
+  const el = document.getElementById('progress-status-badge');
+  el.className = 'badge ' + (statusMap[s.sessionStatus] || 'badge-gray');
+  el.textContent = s.sessionStatus;
+
+  document.getElementById('ps-valid').textContent    = 'Valid: '     + (s.validCount||0).toLocaleString();
+  document.getElementById('ps-broken').textContent   = 'Broken: '    + (s.brokenCount||0).toLocaleString();
+  document.getElementById('ps-redirect').textContent = 'Redirected: '+ (s.redirectedCount||0).toLocaleString();
+  document.getElementById('ps-timeout').textContent  = 'Timeout: '   + (s.timeoutCount||0).toLocaleString();
+  const remaining = (s.totalLinks||0) - (s.processedLinks||0);
+  document.getElementById('ps-remaining').textContent= 'Remaining: ' + remaining.toLocaleString();
+}
+
+function openSession(id) {
+  activeSessionId = id;
+  document.getElementById('result-session').value = id;
+  document.getElementById('rep-session').value    = id;
+  document.getElementById('domain-session').value = id;
+  showPage('results');
+  loadResults();
+}
+
+// ── Polling ───────────────────────────────────────────────
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    if (!activeSessionId) return;
+    try {
+      const s = await api('/scan-status/' + activeSessionId);
+      updateKpis(s);
+      updateProgress(s);
+      loadDashboard();
+      if (s.sessionStatus === 'COMPLETED' || s.sessionStatus === 'FAILED') {
+        clearInterval(pollTimer);
+        toast(s.sessionStatus === 'COMPLETED'
+          ? '✅ Scan completed! ' + (s.brokenCount||0) + ' broken links found.'
+          : '❌ Scan failed.', s.sessionStatus === 'COMPLETED' ? 'ok' : 'err');
+      }
+    } catch(e) {}
+  }, 3000);
+}
+
+// ── File upload handlers ──────────────────────────────────
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  selectedFile = file;
+  document.getElementById('file-selected').textContent = '✓ ' + file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
+  document.getElementById('upload-btn').disabled = false;
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  selectedFile = file;
+  document.getElementById('file-selected').textContent = '✓ ' + file.name;
+  document.getElementById('upload-btn').disabled = false;
+}
+
+async function startCsvScan() {
+  if (!selectedFile) { toast('Please select a CSV file first', 'err'); return; }
+  const btn = document.getElementById('upload-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Uploading...';
+
+  const form = new FormData();
+  form.append('file', selectedFile);
+
+  try {
+    const data = await fetch(API + '/scan-links/csv', { method: 'POST', body: form })
+      .then(r => r.json());
+    if (data.sessionId) {
+      activeSessionId = data.sessionId;
+      document.getElementById('upload-feedback').innerHTML =
+        `<div class="alert alert-green">✅ Scan started!<br>Session ID: <b style="font-family:var(--mono)">${esc(data.sessionId)}</b><br>Total URLs: <b>${data.totalLinks}</b></div>`;
+      startPolling();
+      toast('🚀 Scan started with ' + data.totalLinks + ' URLs!', 'ok');
+    }
+  } catch(e) {
+    document.getElementById('upload-feedback').innerHTML = `<div class="alert alert-red">❌ ${e.message}</div>`;
+    toast('Upload failed: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '🚀 Start Scan';
+  }
+}
+
+async function startQuickScan() {
+  const name = document.getElementById('scan-name-quick').value.trim() || 'Quick Scan';
+  const raw  = document.getElementById('quick-urls').value.trim();
+  if (!raw) { toast('Please enter at least one URL', 'err'); return; }
+  const urls = raw.split('\n').map(u => u.trim()).filter(u => u.startsWith('http'));
+  if (!urls.length) { toast('No valid URLs found (must start with http)', 'err'); return; }
+
+  try {
+    const data = await api('/scan-links', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, urls })
+    });
+    activeSessionId = data.sessionId;
+    document.getElementById('quick-feedback').innerHTML =
+      `<div class="alert alert-green">✅ Scan started! Session: <b style="font-family:var(--mono)">${esc(data.sessionId)}</b></div>`;
+    startPolling();
+    toast('🚀 Quick scan started with ' + urls.length + ' URLs!', 'ok');
+  } catch(e) {
+    document.getElementById('quick-feedback').innerHTML = `<div class="alert alert-red">❌ ${e.message}</div>`;
+  }
+}
+
+async function loadBuiltinDataset() {
+  toast('⏳ Loading 50,000 link dataset...', 'info');
+  try {
+    const data = await api('/scan-links/builtin', { method: 'POST' });
+    activeSessionId = data.sessionId;
+    toast('🚀 50,000 link scan started! Session: ' + data.sessionId, 'ok');
+    showPage('dashboard');
+    startPolling();
+  } catch(e) {
+    toast('❌ ' + e.message, 'err');
+  }
+}
+
+function loadSampleUrls() {
+  document.getElementById('quick-urls').value = [
+    'https://httpstat.us/200', 'https://httpstat.us/200?sleep=100',
+    'https://httpstat.us/404', 'https://httpstat.us/500',
+    'https://httpstat.us/301', 'https://httpstat.us/302',
+    'https://example.com',
+    'http://old-site.com/about', 'http://old-site.com/blog',
+    'https://this-domain-does-not-exist-xyz-abc.com'
+  ].join('\n');
+}
+
+// ── Results ───────────────────────────────────────────────
+async function loadResults(page) {
+  if (page === undefined) page = 0;
+  resultPage = page;
+  const sid    = document.getElementById('result-session').value.trim();
+  const filter = document.getElementById('result-filter').value;
+  const size   = document.getElementById('result-pagesize').value;
+  if (!sid) { toast('Enter a session ID first', 'err'); return; }
+
+  document.getElementById('results-table').innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+
+  try {
+    const params = filter ? `?status=${filter}` : '';
+    const links = await api(`/results/${sid}${params}`);
+
+    // Client-side pagination
+    const total = links.length;
+    resultTotalPages = Math.ceil(total / size);
+    const start = page * size;
+    const pageLinks = links.slice(start, start + parseInt(size));
+
+    renderResultsTable(pageLinks, total, size);
+  } catch(e) {
+    document.getElementById('results-table').innerHTML =
+      `<div class="empty"><div class="empty-icon">⚠️</div>${e.message}</div>`;
+  }
+}
+
+function renderResultsTable(links, total, size) {
+  const paginationHtml = `
+    <span>${total.toLocaleString()} links</span>
+    <button class="btn btn-gray" style="padding:3px 8px;font-size:11px;" onclick="loadResults(${resultPage-1})" ${resultPage===0?'disabled':''}>‹</button>
+    <span>Page ${resultPage+1}/${resultTotalPages}</span>
+    <button class="btn btn-gray" style="padding:3px 8px;font-size:11px;" onclick="loadResults(${resultPage+1})" ${resultPage>=resultTotalPages-1?'disabled':''}>›</button>`;
+  document.getElementById('result-pagination').innerHTML = paginationHtml;
+
+  if (!links.length) {
+    document.getElementById('results-table').innerHTML = '<div class="empty"><div class="empty-icon">✅</div>No links match this filter</div>';
+    return;
+  }
+  const rows = links.map(l => `
+    <tr>
+      <td style="color:var(--text-dim);font-family:var(--mono);font-size:11px;">${l.id||'–'}</td>
+      <td class="url-cell" title="${esc(l.originalUrl)}">${esc(l.originalUrl)}</td>
+      <td>${statusBadge(l.status)}</td>
+      <td>${httpBadge(l.httpStatusCode)}</td>
+      <td class="url-cell" title="${esc(l.finalUrl)}" style="color:var(--text-dim)">${esc(l.finalUrl||'–')}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">${l.responseTimeMs!=null?l.responseTimeMs+'ms':'–'}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">${l.retryCount}</td>
+      <td style="font-size:11px;color:var(--text-dim);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(l.errorMessage)}">${esc(l.errorMessage||'–')}</td>
+    </tr>`).join('');
+
+  document.getElementById('results-table').innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>URL</th><th>Status</th><th>HTTP</th>
+          <th>Final URL</th><th>Response</th><th>Retries</th><th>Error</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// ── Replacements ──────────────────────────────────────────
+async function loadReplacements() {
+  const sid = document.getElementById('rep-session').value.trim();
+  if (!sid) { toast('Enter a session ID first', 'err'); return; }
+  document.getElementById('rep-table').innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+  try {
+    const reps = await api('/replacements/' + sid);
+    if (!reps.length) {
+      document.getElementById('rep-table').innerHTML = '<div class="empty"><div class="empty-icon">🔄</div>No replacement suggestions found for this session</div>';
+      return;
+    }
+    const rows = reps.map(r => {
+      const pct = Math.round((r.confidenceScore||0)*100);
+      const color = pct>=90?'var(--green)':pct>=70?'var(--yellow)':'var(--red)';
+      const typeMap = { PREDEFINED_MAPPING:'badge-green', PATTERN_BASED:'badge-blue', SEARCH_BASED:'badge-purple', MANUAL:'badge-gray' };
+      return `
+      <tr>
+        <td class="url-cell" title="${esc(r.oldUrl)}">${esc(r.oldUrl)}</td>
+        <td class="url-cell" title="${esc(r.newUrl)}">${esc(r.newUrl||'–')}</td>
+        <td><span class="badge ${typeMap[r.replacementType]||'badge-gray'}">${r.replacementType||'–'}</span></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="background:var(--surface2);border-radius:99px;height:6px;flex:1;min-width:60px;">
+              <div style="background:${color};height:6px;border-radius:99px;width:${pct}%"></div>
+            </div>
+            <span style="font-family:var(--mono);font-size:11px;color:${color};min-width:35px">${pct}%</span>
+          </div>
+        </td>
+        <td>
+          <span class="badge ${r.reviewStatus==='APPROVED'?'badge-green':r.reviewStatus==='REJECTED'?'badge-red':'badge-gray'}">${r.reviewStatus||'PENDING'}</span>
+        </td>
+        <td>
+          <button class="btn btn-green" style="padding:3px 8px;font-size:11px;" onclick="approveRep(${r.id})">✓ Approve</button>
+          <button class="btn btn-gray"  style="padding:3px 8px;font-size:11px;margin-left:4px;" onclick="rejectRep(${r.id})">✗ Reject</button>
+        </td>
+      </tr>`;
+    }).join('');
+    document.getElementById('rep-table').innerHTML = `
+      <table>
+        <thead><tr><th>Broken URL</th><th>Suggested URL</th><th>Strategy</th><th>Confidence</th><th>Review Status</th><th>Action</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  } catch(e) {
+    document.getElementById('rep-table').innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div>${e.message}</div>`;
+  }
+}
+
+async function approveRep(id) {
+  try {
+    await api('/replacements/' + id + '/approve', { method: 'PUT' });
+    toast('✅ Replacement approved', 'ok');
+    loadReplacements();
+  } catch(e) { toast('❌ ' + e.message, 'err'); }
+}
+async function rejectRep(id) {
+  try {
+    await api('/replacements/' + id + '/reject', { method: 'PUT' });
+    toast('Replacement rejected', 'info');
+    loadReplacements();
+  } catch(e) { toast('❌ ' + e.message, 'err'); }
+}
+
+// ── Domain Stats ──────────────────────────────────────────
+async function loadDomainStats() {
+  const sid = document.getElementById('domain-session').value.trim();
+  if (!sid) { toast('Enter a session ID first', 'err'); return; }
+  document.getElementById('domain-chart').innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+  try {
+    const data = await api('/results/' + sid + '?status=BROKEN');
+    if (!data.length) {
+      document.getElementById('domain-chart').innerHTML = '<div class="empty">No broken links found</div>';
+      return;
+    }
+    const domainCount = {};
+    data.forEach(l => {
+      try {
+        const domain = new URL(l.originalUrl).hostname;
+        domainCount[domain] = (domainCount[domain]||0) + 1;
+      } catch(e) {}
+    });
+    const sorted = Object.entries(domainCount).sort((a,b) => b[1]-a[1]).slice(0,20);
+    const max = sorted[0][1];
+    const html = sorted.map(([domain, count]) => `
+      <div class="domain-bar-row">
+        <div class="domain-label" title="${esc(domain)}">${esc(domain)}</div>
+        <div class="domain-bar-track">
+          <div class="domain-bar-fill" style="width:${(count/max*100).toFixed(1)}%"></div>
+        </div>
+        <div class="domain-bar-count">${count}</div>
+      </div>`).join('');
+    document.getElementById('domain-chart').innerHTML =
+      `<div style="margin-bottom:10px;font-size:12px;color:var(--text-dim)">Top 20 domains by broken link count (session: ${esc(sid)})</div>` + html;
+  } catch(e) {
+    document.getElementById('domain-chart').innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div>${e.message}</div>`;
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────
+loadDashboard();
+setInterval(() => {
+  if (document.getElementById('page-dashboard').classList.contains('active')) {
+    loadDashboard();
+  }
+}, 5000);
+</script>
+</body>
+</html>
