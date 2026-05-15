@@ -345,22 +345,6 @@ Password : (blank)
 
 ---
 
-## 📋 Evaluation Criteria
-
-| Area | Weight | Implementation |
-|------|--------|---------------|
-| Scalability | 30% | 50-thread pool, batch 200, queue 10k, 50k+ URLs |
-| Accuracy | 25% | HEAD+GET fallback, redirect follow, DNS/timeout detection |
-| Performance | 25% | Parallel async, domain rate limiting, batch processing |
-| Design Clarity | 20% | Layered architecture, REST API, DTOs, Javadoc |
-
-### Bonus ✅
-- ✅ Dashboard showing broken links
-- ✅ Domain-wise failure statistics
-- ✅ Auto retry scheduling (every 30 min)
-- ✅ Manual replacement review
-
----
 
 ## 👨‍💻 Tech Stack
 
