@@ -5801,3 +5801,39 @@
 [2026-05-15 16:54:51] BROKEN | https://www.microsoft.com/page/406 | HTTP:404 | HTTP Error: 404
 [2026-05-15 16:54:51] BROKEN | https://httpstat.us/408?id=407 | HTTP:null | Request timed out after 10s
 [2026-05-15 16:54:52] BROKEN | https://www.linkedin.com/page/409 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:54:52] BROKEN | https://httpstat.us/408?id=410 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:54:53] BROKEN | https://httpstat.us/500?id=411 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:54:53] BROKEN | https://httpstat.us/301?id=412 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:54:54] BROKEN | https://httpstat.us/408?id=413 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:54:55] BROKEN | https://www.microsoft.com/page/416 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:54:56] BROKEN | https://www.linkedin.com/page/417 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:54:56] BROKEN | https://www.linkedin.com/page/418 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:54:57] BROKEN | https://www.amazon.com/page/419 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:54:58] BROKEN | https://httpstat.us/408?id=420 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:54:58] BROKEN | https://expired-site-421.org/post | HTTP:null | Connection refused: null
+[2026-05-15 16:54:59] BROKEN | https://httpstat.us/404?id=422 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:54:59] BROKEN | https://httpstat.us/503?id=423 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:55:00] BROKEN | https://httpstat.us/500?id=424 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:55:00] BROKEN | https://www.microsoft.com/page/425 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:55:00] BROKEN | https://www.google.com/page/426 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:55:01] BROKEN | https://httpstat.us/408?id=428 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:55:01] BROKEN | https://httpstat.us/408?id=429 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:55:02] BROKEN | https://dead-domain-test-430.net/article | HTTP:null | Connection refused: null
+[2026-05-15 16:55:02] BROKEN | https://httpstat.us/500?id=432 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:55:03] BROKEN | https://www.linkedin.com/page/434 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:55:04] BROKEN | https://httpstat.us/408?id=436 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:55:04] BROKEN | https://www.linkedin.com/page/438 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:55:05] BROKEN | https://httpstat.us/301?id=440 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:55:06] BROKEN | https://expired-site-442.org/post | HTTP:null | Connection refused: null
+[2026-05-15 16:55:07] BROKEN | https://httpstat.us/408?id=444 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:55:07] BROKEN | https://httpstat.us/408?id=445 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:55:07] BROKEN | https://www.linkedin.com/page/447 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:55:08] BROKEN | https://www.youtube.com/page/448 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:55:08] BROKEN | https://httpstat.us/500?id=449 | HTTP:null | Request timed out after 10s
+[2026-05-15 16:55:09] BROKEN | https://httpstat.us/408?id=451 | HTTP:null | Failed after 2 retries: HTTP/1.1 header parser received no bytes
+[2026-05-15 16:55:10] BROKEN | https://www.youtube.com/page/453 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:55:11] BROKEN | https://www.amazon.com/page/455 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:55:12] BROKEN | https://www.google.com/page/456 | HTTP:404 | HTTP Error: 404
+[2026-05-15 16:55:13] BROKEN | https://httpstat.us/301?id=459 | HTTP:null | Failed after 2 retries: HTTP/1.1 header parser received no bytes
+[2026-05-15 16:55:13] BROKEN | https://nonexistent-xyz-460.com/page | HTTP:null | Connection refused: null
+[2026-05-15 16:55:14] BROKEN | https://www.amazon.com/page/462 | HTTP:404 | HTTP Error: 404
