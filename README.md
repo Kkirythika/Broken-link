@@ -1,9 +1,4 @@
-# 🔗 Broken Link Detection & Auto Replacement System
-
-> **Remote Summer Internship — Task 7**  
-
-
----
+# 🔗 Broken Link Detection & Auto Replacement System 
 
 ## 📌 Project Overview
 
@@ -92,7 +87,7 @@ Dashboard shows live progress
 ```
 broken-link-system/
 ├── pom.xml
-├── sample_links.csv                          # 20 sample URLs
+├── sample_links.csv                          # 50000 sample URLs
 ├── README.md
 ├── src/
 │   ├── main/
