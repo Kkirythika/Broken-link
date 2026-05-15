@@ -1,11 +1,17 @@
-🔗 Broken Link Detection & Auto Replacement System
-Remote Summer Internship — Task 7
+# 🔗 Broken Link Detection & Auto Replacement System
 
-Project Overview:
+> **Remote Summer Internship — Task 7**  
+
+
+---
+
+## 📌 Project Overview
 
 A production-ready **Spring Boot** application that scans 50,000+ URLs in parallel, detects broken links, and automatically suggests replacements using a 3-layer strategy. Built with real-world scalability patterns including thread pooling, rate limiting, retry mechanisms, and a live monitoring dashboard.
 
-✅ Features:
+---
+
+## ✅ Features
 
 | Feature | Status |
 |---------|--------|
@@ -26,9 +32,11 @@ A production-ready **Spring Boot** application that scans 50,000+ URLs in parall
 | Manual replacement review | ✅ |
 | Auto retry scheduler | ✅ |
 
-🏗️ System Architecture:
+---
 
+## 🏗️ System Architecture
 
+```
 ┌─────────────────────────────────────────────────────────┐
 │                   REST API Layer                         │
 │          LinkCheckerController  (Spring MVC)             │
@@ -51,10 +59,11 @@ A production-ready **Spring Boot** application that scans 50,000+ URLs in parall
 
 Background Jobs:
   RetryScheduler → retry broken links every 30 min
+```
 
+### Data Flow
 
-Data Flow:
-
+```
 URLs Input
    ↓
 De-duplicate
@@ -74,12 +83,16 @@ Save results → DB
 Auto-Replacement for broken links
    ↓
 Dashboard shows live progress
+```
 
-Project Structure:
+---
 
+## 📁 Project Structure
+
+```
 broken-link-system/
 ├── pom.xml
-├── sample_links.csv                          # 50000 Links
+├── sample_links.csv                          # 20 sample URLs
 ├── README.md
 ├── src/
 │   ├── main/
@@ -118,32 +131,42 @@ broken-link-system/
 │   └── test/
 │       └── java/com/linkchecker/
 │           └── LinkCheckerApplicationTests.java
+```
 
-🚀 Quick Start:
+---
 
-Prerequisites
+## 🚀 Quick Start
 
-bash
+### Prerequisites
+
+```bash
 java -version   # Java 17+
 mvn -version    # Maven 3.8+
+```
 
+### Run the Application
 
-Run the Application:
-bash
+```bash
 cd E:\broken-link-system-final\final-project
 mvn clean spring-boot:run
+```
 
-Success Output:
+### Success Output
 
+```
 Started LinkCheckerApplication in ~22 seconds
 Tomcat started on port(s): 8080
+```
 
-🖥️ Dashboard:
+---
+
+## 🖥️ Dashboard
 
 ```
 http://localhost:8080/index.html
 ```
-Dashboard Tabs:
+
+### Dashboard Tabs
 
 | Tab | What it shows |
 |-----|--------------|
@@ -153,7 +176,7 @@ Dashboard Tabs:
 | 🔄 Replacements | Approve / reject replacement suggestions |
 | 🌐 Domains | Domain-wise broken link bar chart |
 
-Progress Bar Example:
+### Progress Bar Example
 
 ```
 Total Links   : 50,000
@@ -164,6 +187,7 @@ Redirected    : 1,600
 Progress      : ████████████████████░░░░░░░░░ 64%
 ```
 
+---
 
 ## 🔌 REST API Reference
 
@@ -256,7 +280,7 @@ curl http://localhost:8080/api/health
 
 ---
 
-Auto-Replacement Strategy:
+## ♻️ Auto-Replacement Strategy
 
 ```
 Broken URL → Layer 1 (Predefined Map, confidence 1.0)
@@ -273,7 +297,7 @@ Broken URL → Layer 1 (Predefined Map, confidence 1.0)
 
 ---
 
-Performance Design:
+## ⚡ Performance Design
 
 | Challenge | Solution |
 |-----------|----------|
@@ -287,7 +311,7 @@ Performance Design:
 
 ---
 
-Built-in Dataset:
+## 📊 Built-in Dataset
 
 File: `large_links_50000.csv`
 
@@ -303,7 +327,7 @@ Domains: Google, GitHub, YouTube, LinkedIn, Reddit, Wikipedia, Amazon, Twitter, 
 
 ---
 
- H2 Console:
+## 🛢️ H2 Console
 
 ```
 URL      : http://localhost:8080/h2-console
@@ -324,6 +348,24 @@ Password : (blank)
 | URISyntaxException | Replace `LinkCrawlerService.java` with fixed version |
 | Dashboard not loading | Use `http://localhost:8080/index.html` |
 
+---
+
+## 📋 Evaluation Criteria
+
+| Area | Weight | Implementation |
+|------|--------|---------------|
+| Scalability | 30% | 50-thread pool, batch 200, queue 10k, 50k+ URLs |
+| Accuracy | 25% | HEAD+GET fallback, redirect follow, DNS/timeout detection |
+| Performance | 25% | Parallel async, domain rate limiting, batch processing |
+| Design Clarity | 20% | Layered architecture, REST API, DTOs, Javadoc |
+
+### Bonus ✅
+- ✅ Dashboard showing broken links
+- ✅ Domain-wise failure statistics
+- ✅ Auto retry scheduling (every 30 min)
+- ✅ Manual replacement review
+
+---
 
 ## 👨‍💻 Tech Stack
 
